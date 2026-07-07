@@ -4,6 +4,13 @@
 import { CONFIG } from '../config.js';
 import { state, saveState } from './storage.js';
 
+/** Encode path segments so Unicode filenames work on static hosts. */
+export function assetUrl(path) {
+  if (!path || /^https?:\/\//i.test(path)) return path;
+  const parts = path.replace(/^\//, '').split('/');
+  return `/${parts.map(encodeURIComponent).join('/')}`;
+}
+
 class AudioManager {
   constructor() {
     this.ctx = null;
@@ -19,6 +26,7 @@ class AudioManager {
     this.clipTimer = null;
     this.clipOnEnd = null;
     this.musicDucked = false;
+    this._pendingPlay = null;
   }
 
   init() {
@@ -42,12 +50,27 @@ class AudioManager {
 
   resume() {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this._pendingPlay) {
+      const fn = this._pendingPlay;
+      this._pendingPlay = null;
+      fn();
+    }
+  }
+
+  _playElement(el, onFail) {
+    const attempt = () => {
+      el.play().catch(() => {
+        this._pendingPlay = attempt;
+        if (onFail) onFail();
+      });
+    };
+    attempt();
   }
 
   probeSfx() {
     for (const [name, src] of Object.entries(CONFIG.audio.sfxFiles || {})) {
       const el = new Audio();
-      el.src = src;
+      el.src = assetUrl(src);
       el.preload = 'auto';
       el.addEventListener('canplaythrough', () => { this.fileSfx[name] = el; }, { once: true });
     }
@@ -65,7 +88,7 @@ class AudioManager {
     this.stopClip();
     this.duckMusic(true);
     const { start = 0, duration = 18, label = '', onEnd } = opts;
-    const el = new Audio(src);
+    const el = new Audio(assetUrl(src));
     el.volume = CONFIG.audio.clipVolume ?? 0.55;
     el.preload = 'auto';
     this.clipEl = el;
@@ -158,7 +181,7 @@ class AudioManager {
       this.musicEl = null;
     }
 
-    const el = new Audio(track.file);
+    const el = new Audio(assetUrl(track.file));
     el.loop = true;
     el.volume = CONFIG.audio.musicVolume;
     el.preload = 'auto';
@@ -167,7 +190,8 @@ class AudioManager {
 
     const playFrom = () => {
       try { el.currentTime = track.start || 0; } catch { /* ignore */ }
-      if (state.settings.music) el.play().catch(() => this.startGenerative());
+      if (!state.settings.music) return;
+      this._playElement(el, () => this.startGenerative());
     };
 
     if (el.readyState >= 1) playFrom();

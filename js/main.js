@@ -92,6 +92,7 @@ async function showWelcome() {
   if (res === 'start') {
     audio.init();
     initMusicBar();
+    audio.setMusic(true);
     await showModal({
       emoji: '🎵',
       title: 'Pick your vibe',
