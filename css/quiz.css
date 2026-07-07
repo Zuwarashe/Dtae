@@ -91,6 +91,67 @@
 }
 .q-video:active { transform: scale(.96); }
 
+/* Letter unlock + song playback */
+.quiz-now-playing {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pink);
+  padding: 8px 12px;
+  margin-bottom: var(--space-2);
+  border-radius: 999px;
+  background: rgba(236, 72, 153, .12);
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+.q-letter-pop {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--grad-gold);
+  color: #fff;
+  animation: pop-in .5s var(--ease-spring);
+}
+.q-letter-pop.show { animation: letter-pop .7s var(--ease-spring); }
+@keyframes letter-pop {
+  0% { transform: scale(.5); opacity: 0; }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.qlp-label { font-size: 13px; font-weight: 800; opacity: .9; }
+.qlp-letter {
+  font-family: var(--font-display);
+  font-size: 42px; font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.q-float-letter {
+  position: fixed; z-index: 500;
+  font-family: var(--font-display);
+  font-size: 36px; font-weight: 700;
+  color: var(--gold);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: float-letter 1s var(--ease-out) forwards;
+  text-shadow: 0 0 20px rgba(245, 158, 11, .6);
+}
+@keyframes float-letter {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -120%) scale(1.4) rotate(12deg); }
+}
+.q-clip-bar {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(139, 92, 246, .12);
+  border: 1.5px solid rgba(139, 92, 246, .25);
+  font-size: 14px; font-weight: 700; color: var(--violet);
+}
+.q-clip-pulse { animation: bounce-soft 1s ease-in-out infinite; }
+.qletter.earned {
+  min-width: 22px;
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+
 /* Scramble puzzle */
 .q-slots {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;

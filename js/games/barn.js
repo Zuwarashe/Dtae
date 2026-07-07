@@ -50,6 +50,7 @@ function render() {
     ${gameHeader('Barn Makeover', '🐴', { showSkip: showSkipButtons() })}
 
     <div class="barn-scene card" id="barn-scene">
+      <div class="b-roof" aria-hidden="true"></div>
       <div class="b-wall" id="b-wall">
         <div class="b-slot b-lights" data-slot="lights"><span class="b-ghost">💡</span></div>
         <div class="b-window"><span>☀️</span></div>
@@ -62,7 +63,12 @@ function render() {
         <div class="b-slot b-rug" data-slot="rug"><span class="b-ghost">🧶</span></div>
         <div class="b-slot b-plants" data-slot="plants"><span class="b-ghost">🪴</span></div>
       </div>
-      <div class="b-horse" id="b-horse">🐴</div>
+      <span class="b-hay" aria-hidden="true">🌾</span>
+      <span class="b-hay right" aria-hidden="true">🌾</span>
+      <div class="b-horse-wrap" id="b-horse-wrap">
+        <div class="b-horse-shadow"></div>
+        <div class="b-horse" id="b-horse">🐴<span class="b-horse-mane">💇</span></div>
+      </div>
       <div class="b-bubble" id="b-bubble"></div>
     </div>
 
@@ -190,11 +196,11 @@ function sparkle(el) {
  * Biscuit the horse
  * ========================================================== */
 function horseReact(count) {
-  const horse = $('#b-horse', api.root);
-  horse.classList.remove('happy'); void horse.offsetWidth;
-  horse.classList.add('happy');
+  const wrap = $('#b-horse-wrap', api.root);
+  wrap.classList.remove('happy'); void wrap.offsetWidth;
+  wrap.classList.add('happy');
   audio.play('pop', { pitch: count });
-  burstFromElement(horse, { count: 5 + count, kind: 'emoji', emoji: ['💖', '💕'], power: 3.5, gravity: 0.02, life: 1.2 });
+  burstFromElement(wrap, { count: 5 + count, kind: 'emoji', emoji: ['💖', '💕'], power: 3.5, gravity: 0.02, life: 1.2 });
   setMood(Math.min(count, MOODS.length - 1));
 }
 
@@ -208,13 +214,13 @@ function setMood(idx) {
 
 /** Gentle idle bounce + occasional ear flick for life. */
 function idleHorse() {
-  const horse = $('#b-horse', api.root);
-  if (!horse) return;
-  horse.addEventListener('click', () => {
-    horse.classList.remove('happy'); void horse.offsetWidth;
-    horse.classList.add('happy');
+  const wrap = $('#b-horse-wrap', api.root);
+  if (!wrap) return;
+  wrap.addEventListener('click', () => {
+    wrap.classList.remove('happy'); void wrap.offsetWidth;
+    wrap.classList.add('happy');
     audio.play('pop', { pitch: 2 }); haptic(8);
-    burstFromElement(horse, { count: 4, kind: 'emoji', emoji: '💗', power: 3, gravity: 0.02 });
+    burstFromElement(wrap, { count: 4, kind: 'emoji', emoji: '💗', power: 3, gravity: 0.02 });
     setMood(Math.min(Object.keys(selections).length, MOODS.length - 1));
   });
 }
@@ -237,7 +243,7 @@ async function finale({ fast = false } = {}) {
   const btn = $('#barn-finish', api.root);
   btn.disabled = true;
 
-  const horse = $('#b-horse', api.root);
+  const horseWrap = $('#b-horse-wrap', api.root);
   const sign = $('#b-sign', api.root);
   const bubble = $('#b-bubble', api.root);
 
@@ -245,7 +251,7 @@ async function finale({ fast = false } = {}) {
   audio.play('unlock');
 
   if (!fast) {
-    horse.classList.add('trot');
+    horseWrap.classList.add('trot');
     await sleep(1100);
   }
 
@@ -257,8 +263,8 @@ async function finale({ fast = false } = {}) {
   burstFromElement(sign, { count: 20, kind: 'emoji', emoji: ['✨', '💝', '⭐'], power: 5, gravity: 0.08 });
   audio.play('bigwin');
 
-  horse.classList.remove('trot');
-  horse.classList.add('party');
+  horseWrap.classList.remove('trot');
+  horseWrap.classList.add('party');
   bubble.textContent = 'HAPPY FOLKS!! That\'s where you\'re going!! 🎉';
   bubble.classList.remove('show'); void bubble.offsetWidth;
   bubble.classList.add('show');

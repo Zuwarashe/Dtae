@@ -26,6 +26,7 @@ let drag = null;
 let cellPx = 0;
 let boardEl = null;
 let moves = 0;
+let resizeObs = null;
 
 /* ============================================================
  * Entry
@@ -35,9 +36,10 @@ export function open(_api) {
   won = false; busy = false; selected = null; drag = null; moves = 0;
   counts = TYPES.map(() => 0);
   render();
-  newBoard();
-  if (api.skipToReveal) { skipToReveal(); return; }
-  showIntro();
+  newBoard().then(() => {
+    if (api.skipToReveal) { skipToReveal(); return; }
+    showIntro();
+  });
 }
 
 function render() {
@@ -57,6 +59,11 @@ function render() {
   boardEl = $('#candy-board', api.root);
   renderMeters();
   bindInput();
+  if (resizeObs) resizeObs.disconnect();
+  resizeObs = new ResizeObserver(() => {
+    if (boardEl?.clientWidth > 0) layoutBoard();
+  });
+  resizeObs.observe(boardEl);
   window.addEventListener('resize', layoutBoard);
 }
 
@@ -74,6 +81,7 @@ function renderMeters() {
   host.innerHTML = TYPES.map((t, i) => `
     <div class="cmeter ${counts[i] >= TARGET ? 'full' : ''} ${i === leader && counts[i] > 0 ? 'leader' : ''}">
       <span class="cm-emoji">${t.emoji}</span>
+      <span class="cm-name">${t.meal.name}</span>
       <span class="cm-count">${Math.min(counts[i], TARGET)}</span>
       <div class="cm-bar"><div style="width:${Math.min(100, counts[i] / TARGET * 100)}%; background:${t.color}"></div></div>
     </div>`).join('');
@@ -86,7 +94,8 @@ async function showIntro() {
     title: 'The Mystery Meal',
     html: `<p class="modal-text">Every candy secretly hides a different meal!<br><br>
            Swipe to match <b>3 or more</b>.<br>
-           The first candy you collect <b>${TARGET}</b> of<br>reveals what you'll be eating 👀</p>`,
+           Collect <b>${TARGET}</b> of one colour to reveal<br>
+           what you'll be eating — sushi, pizza, burgers & more! 👀</p>`,
     actions: [{ id: 'go', label: 'Let\'s play! 🎮', class: '' }],
   });
 }
@@ -94,7 +103,7 @@ async function showIntro() {
 /* ============================================================
  * Board setup & layout
  * ========================================================== */
-function newBoard() {
+async function newBoard() {
   boardEl.innerHTML = '';
   grid = Array.from({ length: N }, () => Array(N).fill(null));
   for (let r = 0; r < N; r++) {
@@ -105,7 +114,7 @@ function newBoard() {
       grid[r][c] = makeCandy(t);
     }
   }
-  layoutBoard();
+  await ensureBoardLayout();
   // place with a cute cascade-in
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
@@ -121,6 +130,15 @@ function newBoard() {
     }
   }
   if (!hasAnyMove()) reshuffle(false);
+}
+
+/** Wait until the board has real dimensions (screen may still be hidden on first paint). */
+async function ensureBoardLayout() {
+  for (let i = 0; i < 30; i++) {
+    layoutBoard();
+    if (cellPx > 0) return;
+    await sleep(32);
+  }
 }
 
 /** Would placing type t at (r,c) create an immediate match during setup? */

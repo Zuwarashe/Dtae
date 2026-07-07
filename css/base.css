@@ -99,7 +99,10 @@ body {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: background var(--dur-slow) var(--ease-out);
+  padding-top: calc(max(env(safe-area-inset-top), 8px) + 52px);
 }
+
+body.no-music-bar { padding-top: 0; }
 
 h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.15; }
 p { line-height: 1.55; }

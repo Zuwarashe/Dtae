@@ -21,13 +21,15 @@ let notesMode = false;
 let hintsLeft = 0;
 let mistakes = 0;
 let done = false;
+let dateRevealed = false;
+const clueColors = CONFIG.sudoku.clueColors || {};
 
 /* ============================================================
  * Entry
  * ========================================================== */
 export function open(_api) {
   api = _api;
-  selected = null; notesMode = false; mistakes = 0; done = false;
+  selected = null; notesMode = false; mistakes = 0; done = false; dateRevealed = false;
   hintsLeft = CONFIG.sudoku.maxHints;
   generatePuzzle();
   render();
@@ -41,7 +43,8 @@ async function showIntro() {
     title: 'The Secret Date',
     html: `<p class="modal-text">A date is hiding inside this number garden 🌸<br><br>
            Fill the grid so every row, column and box<br>contains <b>1–9</b> exactly once.<br><br>
-           Solve it… and the date reveals itself.</p>`,
+           Watch the <b>coloured date blocks</b> — they light up<br>as you place the secret numbers.<br>
+           Solve it… and piece together the date!</p>`,
     actions: [{ id: 'go', label: 'Start solving 🧠', class: '' }],
   });
 }
@@ -165,6 +168,11 @@ function countSolutions(input) {
 function render() {
   api.root.innerHTML = `
     ${gameHeader('Number Garden', '🔢', { showSkip: showSkipButtons() })}
+    <div class="sudoku-date-strip card-glass" id="s-date-strip">
+      <p class="s-date-title">Decode the date</p>
+      <div class="s-date-blocks" id="s-date-blocks"></div>
+      <button class="btn btn-ghost s-reveal-date hidden" id="s-reveal-date" type="button">💡 Show me the date</button>
+    </div>
     <div class="sudoku-hud">
       <span class="s-stat" id="s-mistakes">💗💗💗</span>
       <span class="s-stat" id="s-progress">0%</span>
@@ -222,13 +230,73 @@ function render() {
     audio.play('click'); haptic(6);
   });
   $('#s-hint', api.root).addEventListener('click', useHint);
+  $('#s-reveal-date', api.root).addEventListener('click', revealDateHint);
 
+  renderDateBlocks();
   updateHud();
 }
 
+function renderDateBlocks() {
+  const host = $('#s-date-blocks', api.root);
+  if (!host) return;
+  const blocks = CONFIG.sudoku.dateBlocks || [];
+  const groups = [];
+  blocks.forEach(b => {
+    let g = groups.find(x => x.part === b.part);
+    if (!g) { g = { part: b.part, label: b.label, items: [] }; groups.push(g); }
+    g.items.push(b);
+  });
+
+  host.innerHTML = groups.map((g, gi) => `
+    <div class="s-date-group">
+      <span class="s-date-label">${g.label}</span>
+      <div class="s-date-digits">
+        ${g.items.map(b => {
+    const lit = isBlockLit(b);
+    return `<div class="s-date-block ${lit ? 'lit' : ''}" data-digit="${b.digit}" style="--block-color:${b.color}">${lit ? b.digit : '?'}</div>`;
+  }).join('')}
+      </div>
+      ${gi < groups.length - 1 ? '<span class="s-date-sep">/</span>' : ''}
+    </div>`).join('');
+}
+
+function isBlockLit(block) {
+  if (dateRevealed) return true;
+  const cell = cells.find(c => c.clue && solution[c.r][c.c] === block.digit);
+  return cell && cell.val === block.digit;
+}
+
+function updateDateBlocks() {
+  renderDateBlocks();
+  const allLit = (CONFIG.sudoku.dateBlocks || []).every(isBlockLit);
+  const btn = $('#s-reveal-date', api.root);
+  if (btn && done && !allLit && !dateRevealed) btn.classList.remove('hidden');
+}
+
+async function revealDateHint() {
+  dateRevealed = true;
+  audio.play('special');
+  renderDateBlocks();
+  $('#s-reveal-date', api.root)?.classList.add('hidden');
+  const { month, day, year } = CONFIG.reveal.dateNumbers;
+  await showModal({
+    emoji: '📅',
+    title: 'Here\'s the date!',
+    html: `<p class="modal-text">The numbers spell out:<br><br>
+           <b style="font-size:28px;font-family:var(--font-display)">${day} / ${month} / ${year}</b><br><br>
+           ${CONFIG.reveal.dateText}</p>`,
+    actions: [{ id: 'ok', label: 'Got it! 💝', class: 'btn-gold' }],
+  });
+}
+
 function paintCell(cell) {
-  const { el, val, given, notes } = cell;
+  const { el, val, given, notes, clue } = cell;
   el.classList.toggle('filled', val !== 0 && !given);
+  if (clue) {
+    const col = clueColors[val] || clueColors[solution[cell.r][cell.c]];
+    if (col) el.style.setProperty('--clue-color', col);
+    el.classList.add('clue-cell');
+  }
   if (val !== 0) {
     el.innerHTML = `<span class="s-val">${val}</span>`;
     el.classList.toggle('wrong', !given && val !== solution[cell.r][cell.c]);
@@ -313,6 +381,7 @@ function enterDigit(v) {
   paintCell(cell);
   highlight();
   updateHud();
+  updateDateBlocks();
   checkComplete();
 }
 
@@ -324,6 +393,7 @@ function eraseCell() {
   paintCell(selected);
   highlight();
   updateHud();
+  updateDateBlocks();
 }
 
 /** Remove pencil-mark v from peers of a correctly placed cell. */
@@ -356,6 +426,7 @@ function useHint() {
     { count: 8, kind: 'emoji', emoji: '✨', power: 3, gravity: 0.06, life: 0.9 });
   cleanNotesAround(target, target.val);
   updateHud();
+  updateDateBlocks();
   checkComplete();
 }
 
@@ -418,6 +489,7 @@ async function winSequence({ fast = false } = {}) {
   banner.innerHTML = `<span>9</span><b>/</b><span>7</span><b>/</b><span>26</span>`;
   audio.play('fanfare');
   if (!fast) particles.confetti(70);
+  updateDateBlocks();
   await sleep(fast ? 200 : 1600);
 
   await showModal({

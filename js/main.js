@@ -5,19 +5,20 @@
  * ============================================================
  */
 import { CONFIG } from './config.js';
-import { state, loadState, saveState, resetProgress, completedCount, isPreviewMode } from './core/storage.js';
+import { state, loadState, saveState, resetProgress, completedCount, isPreviewMode, isFinaleComplete } from './core/storage.js';
 import { audio } from './core/audio.js';
 import { particles } from './core/particles.js';
 import { unlockAchievement, achievementsListHTML } from './core/achievements.js';
 import { $, $$, sleep, showScreen, showModal, closeModal, toast, haptic, randInt } from './core/ui.js';
+import { showBridge } from './core/bridge.js';
+import { initMusicBar, syncMusicBar, setMusicBarVisible } from './core/musicBar.js';
 
 import * as candy from './games/candy.js';
 import * as sudoku from './games/sudoku.js';
 import * as quiz from './games/quiz.js';
-import * as barn from './games/barn.js';
-import * as ending from './games/ending.js';
+import * as finale from './games/finale.js';
 
-const GAME_MODULES = { candy, sudoku, quiz, barn };
+const GAME_MODULES = { candy, sudoku, quiz, finale };
 
 /* ============================================================
  * Boot
@@ -26,9 +27,13 @@ loadState();
 applyTheme();
 particles.init($('#fx-canvas'));
 spawnFloaters();
+setMusicBarVisible(false);
 
 // Audio needs a user gesture — init on the first interaction anywhere.
-const initAudio = () => { audio.init(); };
+const initAudio = () => {
+  audio.init();
+  initMusicBar();
+};
 window.addEventListener('pointerdown', initAudio, { once: true });
 window.addEventListener('keydown', initAudio, { once: true });
 
@@ -38,10 +43,13 @@ runLoading();
  * Loading screen
  * ========================================================== */
 async function runLoading() {
+  const name = CONFIG.reveal.playerName;
+  const sub = $('#loading-sub');
+  if (sub && name) sub.textContent = `Made for ${name}, with love 💝`;
   const tips = [
     'Warming up the confetti cannons…',
     'Hiding the clues…',
-    'Feeding the horse…',
+    'Tuning the Beyoncé playlist…',
     'Polishing the candies…',
     'Shhh… it\'s a secret…',
   ];
@@ -54,6 +62,46 @@ async function runLoading() {
   }
   await sleep(250);
   unlockAchievement('first-steps');
+  setMusicBarVisible(true);
+  if (completedCount() === 0 && !state.storyWelcomed) {
+    await showWelcome();
+  } else {
+    goToMenu();
+  }
+}
+
+async function showWelcome() {
+  state.storyWelcomed = true;
+  saveState();
+  const name = CONFIG.reveal.playerName;
+  const greeting = name ? `Hey ${name}…` : 'Hey you…';
+  const res = await showModal({
+    emoji: '💌',
+    title: 'A little surprise awaits',
+    html: `<p class="modal-text">${greeting}<br><br>
+           I made this tiny adventure just for you.<br>
+           Four sweet games hide four secret clues —<br>
+           and together they reveal a very special date 💝<br><br>
+           <i>Ready to begin?</i></p>`,
+    actions: [
+      { id: 'start', label: '✨ Start the adventure', class: 'btn-gold' },
+      { id: 'menu', label: 'Peek at the menu first', class: 'btn-ghost' },
+    ],
+    dismissible: false,
+  });
+  if (res === 'start') {
+    audio.init();
+    initMusicBar();
+    await showModal({
+      emoji: '🎵',
+      title: 'Pick your vibe',
+      html: `<p class="modal-text">There's a music bar at the top — tap a song anytime to set the mood while you play.<br><br>Hit 🔊 if you want to mute or unmute.</p>`,
+      actions: [{ id: 'go', label: 'Got it', class: 'btn-gold' }],
+      dismissible: false,
+    });
+    launchGame('candy');
+    return;
+  }
   goToMenu();
 }
 
@@ -88,7 +136,7 @@ function renderMenu(unlockedJustNow = null) {
           state.meal = CONFIG.candy.types[0].meal;
           saveState();
         }
-        startEnding();
+        launchGame('finale', { skipToReveal: true });
       }
     });
   }
@@ -114,18 +162,22 @@ function renderMenu(unlockedJustNow = null) {
   }
 
   // Progress band
+  const name = CONFIG.reveal.playerName;
+  $('#menu-sub').textContent = name
+    ? `${name}, solve every game to reveal your surprise 💝`
+    : 'Solve every game to reveal your surprise 💝';
   $('#progress-count').textContent = `${done} / ${CONFIG.games.length}`;
   $('#menu-progress-fill').style.width = `${(done / CONFIG.games.length) * 100}%`;
 
   // Clue chips
   $('#clue-row').innerHTML = CONFIG.games.map(g => {
-    const solved = state.completed[g.id];
+    const solved = g.id === 'finale' ? isFinaleComplete() : !!state.completed[g.id];
     let label = g.clue;
     if (solved) {
-      if (g.id === 'candy' && state.meal) label = `${state.meal.emoji} ${state.meal.name.split(' ').slice(0, 2).join(' ')}…`;
+      if (g.id === 'candy' && state.meal) label = `${state.meal.emoji} ${state.meal.name}`;
       if (g.id === 'sudoku') label = `📅 9 / 7 / 26`;
       if (g.id === 'quiz') label = `📍 ${CONFIG.reveal.restaurant}`;
-      if (g.id === 'barn') label = `💝 Sign hung!`;
+      if (g.id === 'finale') label = `💝 Sign hung!`;
     }
     return `<span class="clue-chip ${solved ? 'solved' : ''}">${solved ? '🔓' : '🔒'} ${label}</span>`;
   }).join('');
@@ -134,11 +186,12 @@ function renderMenu(unlockedJustNow = null) {
   const grid = $('#game-grid');
   grid.classList.add('stagger-in');
   grid.innerHTML = CONFIG.games.map((g, i) => {
-    const isDone = !!state.completed[g.id];
+    const isDone = g.id === 'finale' ? isFinaleComplete() : !!state.completed[g.id];
     const isUnlocked = preview || i < state.unlocked;
     const isNext = isUnlocked && !isDone && i === Math.min(state.unlocked, CONFIG.games.length) - 1;
     const justUnlocked = unlockedJustNow === g.id;
     const status = isDone ? '✅' : isUnlocked ? '▶️' : '🔒';
+    const tag = isUnlocked ? g.tagline : 'Complete the previous game to unlock';
     return `
       <button class="game-card ${isUnlocked ? '' : 'locked'} ${isDone ? 'done' : ''} ${isNext && !isDone ? 'next-up' : ''} ${justUnlocked ? 'just-unlocked' : ''}"
               data-game="${g.id}" ${isUnlocked ? '' : 'aria-disabled="true"'}>
@@ -146,7 +199,7 @@ function renderMenu(unlockedJustNow = null) {
         <div class="gc-body">
           <div class="gc-num">GAME ${i + 1}</div>
           <div class="gc-title">${g.title}</div>
-          <div class="gc-tag">${isUnlocked ? g.tagline : 'Complete the previous game to unlock'}</div>
+          <div class="gc-tag">${tag}</div>
         </div>
         <div class="gc-status">${status}</div>
       </button>`;
@@ -169,14 +222,46 @@ function renderMenu(unlockedJustNow = null) {
 
   // Big reveal button appears once everything is solved (or in preview mode)
   $('#btn-ending').classList.toggle('hidden', !preview && done < CONFIG.games.length);
+
+  // Prominent "continue the story" when the next game is ready
+  let continueEl = $('#menu-continue');
+  if (!continueEl) {
+    continueEl = document.createElement('button');
+    continueEl.id = 'menu-continue';
+    continueEl.className = 'btn btn-gold btn-lg menu-continue hidden';
+    $('#game-grid').before(continueEl);
+    continueEl.addEventListener('click', () => {
+      const next = CONFIG.games.find((g, i) => {
+        if (i >= state.unlocked) return false;
+        if (g.id === 'finale') return !isFinaleComplete();
+        return !state.completed[g.id];
+      });
+      if (next) {
+        audio.play('tap'); haptic();
+        launchGame(next.id);
+      }
+    });
+  }
+  const nextUp = CONFIG.games.find((g, i) => {
+    if (i >= state.unlocked) return false;
+    if (g.id === 'finale') return !isFinaleComplete();
+    return !state.completed[g.id];
+  });
+  if (nextUp && done < CONFIG.games.length) {
+    continueEl.textContent = `💫 Continue the story — ${nextUp.emoji} ${nextUp.title}`;
+    continueEl.classList.remove('hidden');
+  } else {
+    continueEl.classList.add('hidden');
+  }
 }
 
 /* ============================================================
  * Launching games & completion flow
  * ========================================================== */
-function launchGame(id, opts = {}) {
+async function launchGame(id, opts = {}) {
   const mod = GAME_MODULES[id];
-  showScreen(`screen-${id}`);
+  if (!mod) return;
+  await showScreen(`screen-${id}`);
   mod.open({
     root: $(`#${id}-root`),
     exit: () => goToMenu(),
@@ -202,52 +287,43 @@ async function onGameComplete(id, payload = {}) {
   saveState();
 
   // Per-game achievements
-  const perGame = { candy: 'sweet-tooth', sudoku: 'puzzle-brain', quiz: 'queen-bey', barn: 'dream-barn' };
-  unlockAchievement(perGame[id]);
+  const perGame = { candy: 'sweet-tooth', sudoku: 'puzzle-brain', quiz: 'queen-bey', finale: 'grand-finale' };
+  if (perGame[id]) unlockAchievement(perGame[id]);
+
+  const bridgeChoice = await showBridge(id, payload);
+
+  if (bridgeChoice === 'continue' && idx + 1 < CONFIG.games.length) {
+    if (newlyUnlocked) {
+      audio.play('unlock');
+      const next = CONFIG.games[idx + 1];
+      toast('Next chapter unlocked!', `${next.emoji} ${next.title}`, '🔓');
+      await sleep(500);
+    }
+    launchGame(CONFIG.games[idx + 1].id);
+    return;
+  }
 
   goToMenu(newlyUnlocked);
 
   if (newlyUnlocked) {
-    await sleep(650);
+    await sleep(400);
     audio.play('unlock');
     const next = CONFIG.games[idx + 1];
-    toast('New game unlocked!', `${next.emoji} ${next.title} is ready to play`, '🔓');
+    toast('New game unlocked!', `${next.emoji} ${next.title} is ready when you are`, '🔓');
   }
 
-  // Everything solved → invite to the grand finale
-  if (completedCount() === CONFIG.games.length && !state.endingSeen) {
-    await sleep(1400);
-    audio.play('fanfare');
-    particles.confetti(60);
-    const res = await showModal({
-      emoji: '🎉',
-      title: 'Every clue is yours!',
-      html: '<p class="modal-text">You cracked all four mysteries.<br>Ready for the grand reveal?</p>',
-      actions: [
-        { id: 'go', label: '✨ Reveal my surprise ✨', class: 'btn-gold' },
-        { id: 'later', label: 'One more moment…', class: 'btn-ghost' },
-      ],
-      dismissible: false,
-    });
-    if (res === 'go') startEnding();
+  if (completedCount() === CONFIG.games.length && id === 'finale') {
+    await sleep(800);
+    particles.confetti(40);
+    toast('Date surprise complete!', 'Every clue is yours 💝', '✨');
   }
 }
 
-function startEnding() {
-  showScreen('screen-ending');
-  ending.open({
-    root: $('#ending-root'),
-    exit: () => goToMenu(),
-    playAgain: async () => {
-      resetProgress();
-      closeModal(true);
-      goToMenu();
-      toast('A fresh mystery begins!', 'All games reset — enjoy it all over again 💝', '🔄');
-    },
-  });
-}
-
-$('#btn-ending').addEventListener('click', () => { audio.play('fanfare'); startEnding(); });
+$('#btn-ending').addEventListener('click', () => {
+  audio.play('fanfare');
+  if (isFinaleComplete()) launchGame('finale', { skipToReveal: true });
+  else launchGame(CONFIG.games.find(g => !state.completed[g.id] && g.id !== 'finale')?.id || 'finale');
+});
 
 /* ============================================================
  * Settings & achievements
@@ -275,7 +351,11 @@ async function openSettings() {
           <button class="toggle ${s.sound ? 'on' : ''}" id="set-sound" role="switch" aria-checked="${s.sound}" aria-label="Sound effects"></button>
         </div>
         <div class="settings-row">
-          <div><div class="s-label">Music</div><div class="s-hint">Dreamy background melody</div></div>
+          <div><div class="s-label">Background vibe</div><div class="s-hint">Use the music bar at the top to switch tracks</div></div>
+          <span style="font-size:13px;font-weight:800;color:var(--pink);">${CONFIG.audio.musicTracks.find(t => t.id === (s.musicTrack || 'halo'))?.emoji || '💫'} ${CONFIG.audio.musicTracks.find(t => t.id === (s.musicTrack || 'halo'))?.label || 'Halo'}</span>
+        </div>
+        <div class="settings-row">
+          <div><div class="s-label">Music</div><div class="s-hint">Dreamy background loop</div></div>
           <button class="toggle ${s.music ? 'on' : ''}" id="set-music" role="switch" aria-checked="${s.music}" aria-label="Music"></button>
         </div>
         <div class="settings-row">
@@ -310,7 +390,10 @@ async function openSettings() {
     });
   };
   bindToggle('set-sound', 'sound');
-  bindToggle('set-music', 'music', (on) => (on ? audio.startMusic() : audio.stopMusic()));
+  bindToggle('set-music', 'music', (on) => {
+    on ? audio.startMusic() : audio.stopMusic();
+    syncMusicBar();
+  });
   bindToggle('set-haptics', 'haptics', (on) => on && haptic(30));
   bindToggle('set-preview', 'previewMode', () => goToMenu());
 
@@ -384,6 +467,6 @@ $('#menu-title').addEventListener('click', () => {
     particles.hearts(16);
     audio.play('special');
     unlockAchievement('secret-heart');
-    toast('You found a secret!', 'Someone thinks you\'re amazing 💌', '🥚');
+    toast('You found a secret!', `I think you're amazing${CONFIG.reveal.playerName ? `, ${CONFIG.reveal.playerName}` : ''} 💌`, '🥚');
   }
 });

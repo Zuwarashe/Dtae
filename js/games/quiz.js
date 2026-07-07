@@ -43,12 +43,21 @@ function renderShell() {
       <div class="quiz-count" id="quiz-count"></div>
       <div class="quiz-letters" id="quiz-letters" aria-label="Letters earned"></div>
     </div>
+    <div class="quiz-now-playing hidden" id="quiz-now-playing" aria-live="polite"></div>
     <div id="quiz-stage"></div>`;
   bindGameChrome(api.root, {
-    onBack: () => { audio.play('tap'); api.exit(); },
+    onBack: () => { audio.play('tap'); audio.stopClip(); api.exit(); },
     onSkip: skipToReveal,
     showSkip: showSkipButtons(),
   });
+  window.__onClipPlay = (label) => {
+    const el = $('#quiz-now-playing', api.root);
+    if (el) { el.textContent = label; el.classList.remove('hidden'); }
+  };
+  window.__onClipStop = () => {
+    const el = $('#quiz-now-playing', api.root);
+    if (el) el.classList.add('hidden');
+  };
   paintLetters();
 }
 
@@ -74,7 +83,7 @@ async function showIntro() {
 function paintLetters() {
   const host = $('#quiz-letters', api.root);
   host.innerHTML = LETTERS.map((L, i) =>
-    `<span class="qletter ${i < earned ? 'earned' : ''}">${i < earned ? '★' : '·'}</span>`).join('');
+    `<span class="qletter ${i < earned ? 'earned' : ''}" title="${i < earned ? 'Unlocked' : 'Locked'}">${i < earned ? L : '·'}</span>`).join('');
   const count = $('#quiz-count', api.root);
   count.innerHTML = `⭐ <b>${earned}</b>/${LETTERS.length} letters`;
 }
@@ -112,7 +121,8 @@ function renderQuestion(qi) {
       </div>
       <div class="q-after hidden" id="q-after">
         <p class="q-fact" id="q-fact"></p>
-        ${q.video ? `<a class="q-video" href="${q.video}" target="_blank" rel="noopener">▶️ ${q.videoLabel || 'Watch on YouTube'}</a>` : ''}
+        <div class="q-letter-pop hidden" id="q-letter-pop"></div>
+        <div class="q-clip-bar hidden" id="q-clip-bar"></div>
         <button class="btn btn-lg" id="q-next">Next ➜</button>
       </div>
     </div>`;
@@ -134,9 +144,17 @@ async function answer(btn, qi) {
     particles.burstAt(r.left + r.width / 2, r.top + r.height / 2,
       { count: 14, kind: 'emoji', emoji: ['🐝', '⭐', '✨'], power: 4.5, gravity: 0.1 });
     if (earned < LETTERS.length) {
+      const letter = LETTERS[earned];
       earned++;
       paintLetters();
       audio.play('letter');
+      const pop = $('#q-letter-pop', stage);
+      if (pop) {
+        pop.classList.remove('hidden');
+        pop.innerHTML = `<span class="qlp-label">Letter unlocked!</span><span class="qlp-letter">${letter}</span>`;
+        pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+        floatLetter(letter, r.left + r.width / 2, r.top);
+      }
     }
   } else {
     perfect = false;
@@ -146,15 +164,37 @@ async function answer(btn, qi) {
     missed.push(qi);
   }
 
-  // Fun fact + next
+  // Fun fact + song clip + next
   const after = $('#q-after', stage);
-  $('#q-fact', stage).textContent = `💡 ${CONFIG.quiz.questions[qi].fact}`;
+  const q = CONFIG.quiz.questions[qi];
+  $('#q-fact', stage).textContent = `💡 ${q.fact}`;
+  const clipBar = $('#q-clip-bar', stage);
+  if (correct && q.clip) {
+    clipBar.classList.remove('hidden');
+    clipBar.innerHTML = `<span class="q-clip-pulse">🎵</span> Playing: <b>${q.clipLabel || 'Queen Bey'}</b>`;
+    audio.playClip(q.clip, {
+      start: q.clipStart ?? 0,
+      duration: q.clipDuration ?? 14,
+      label: q.clipLabel || '',
+    });
+  } else {
+    clipBar?.classList.add('hidden');
+  }
   after.classList.remove('hidden');
   $('#q-next', stage).textContent = correct
     ? (earned >= LETTERS.length ? 'Unscramble the secret! ✨' : 'Next ➜')
     : 'No stress — next ➜';
-  $('#q-next', stage).addEventListener('click', () => { audio.play('tap'); nextQuestion(); });
+  $('#q-next', stage).addEventListener('click', () => { audio.stopClip(); audio.play('tap'); nextQuestion(); });
   after.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function floatLetter(letter, x, y) {
+  const el = document.createElement('div');
+  el.className = 'q-float-letter';
+  el.textContent = letter;
+  el.style.cssText = `left:${x}px;top:${y}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
 }
 
 /* ============================================================
@@ -304,14 +344,15 @@ async function winSequence({ fast = false } = {}) {
     title: 'You found the restaurant!',
     html: `
       <div class="q-reveal">
-        <div class="q-reveal-name">HAPPY FOLKS</div>
+        <div class="q-reveal-name">${CONFIG.quiz.secretWord}</div>
         <p class="modal-text" style="margin-top:12px">
-          Dinner reservations at <b>Happy Folks</b> 🥂<br>
+          We're going to <b>${CONFIG.reveal.restaurant}</b> 📍<br>
           Beyoncé would be proud of you, superstar ⭐
         </p>
       </div>`,
-    actions: [{ id: 'go', label: 'Continue the mystery ➜', class: 'btn-gold' }],
+    actions: [{ id: 'go', label: 'Play the grand finale ➜', class: 'btn-gold' }],
     dismissible: false,
   });
+  audio.stopClip();
   api.complete({});
 }

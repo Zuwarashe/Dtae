@@ -16,10 +16,13 @@ export const CONFIG = {
   reveal: {
     restaurant: 'HAPPY FOLKS',
     restaurantEmoji: '📍',
+    logoImage: 'images/happy-folks-logo.png',
+    dateLine: 'Thursday, 9 July 2026',
     dateText: 'Thursday, 9 July 2026',
-    dateNumbers: { month: 7, day: 9, year: 26 }, // shown as 9 / 7 / 26
-    finalMessage: "I can't wait to share this surprise with you ❤️",
-    playerName: '', // optional — e.g. 'Tatenda' → used in greetings when set
+    timeText: '⏰ Time coming soon…',
+    dateNumbers: { month: 7, day: 9, year: 26 },
+    finalMessage: "Schivon — can't wait to see you.",
+    playerName: 'Schivon',
   },
 
   /* ---------------------------------------------------------
@@ -29,13 +32,14 @@ export const CONFIG = {
    * ------------------------------------------------------- */
   candy: {
     boardSize: 8,
-    collectTarget: 35,   // candies of ONE colour needed to win
+    collectTarget: 22,   // candies of ONE colour needed to win
     types: [
-      { id: 'berry',  emoji: '🍓', color: '#FF5C7A', meal: { name: 'Sizzling Steak & Fries', emoji: '🥩' } },
-      { id: 'lemon',  emoji: '🍋', color: '#FFC24B', meal: { name: 'Crispy Fried Chicken Feast', emoji: '🍗' } },
-      { id: 'apple',  emoji: '🍏', color: '#54D98C', meal: { name: 'Fresh Garden Pasta', emoji: '🍝' } },
-      { id: 'grape',  emoji: '🍇', color: '#A78BFA', meal: { name: 'Gourmet Burger Stack', emoji: '🍔' } },
-      { id: 'peach',  emoji: '🍑', color: '#FF9A62', meal: { name: 'Creamy Butter Chicken & Naan', emoji: '🍛' } },
+      { id: 'sushi',   emoji: '🍣', color: '#FF6B9D', meal: { name: 'Sushi', emoji: '🍣' } },
+      { id: 'pizza',   emoji: '🍕', color: '#FF8C42', meal: { name: 'Pizza', emoji: '🍕' } },
+      { id: 'burger',  emoji: '🍔', color: '#E8B84B', meal: { name: 'Burgers', emoji: '🍔' } },
+      { id: 'combo',   emoji: '🍱', color: '#7C6CF0', meal: { name: 'Combos', emoji: '🍱' } },
+      { id: 'chicken', emoji: '🍗', color: '#FFD166', meal: { name: 'Chicken', emoji: '🍗' } },
+      { id: 'salad',   emoji: '🥗', color: '#54D98C', meal: { name: 'Pasta & Salads', emoji: '🥗' } },
     ],
     comboWords: ['Sweet!', 'Tasty!', 'Delicious!', 'Divine!', 'LEGENDARY!'],
   },
@@ -44,9 +48,34 @@ export const CONFIG = {
    * GAME 2 — SUDOKU
    * ------------------------------------------------------- */
   sudoku: {
-    givens: 42,          // clues kept on the board (higher = easier)
+    givens: 42,
     maxHints: 3,
-    clueDigits: [9, 7, 2, 6], // hidden cells that reveal the date 9/7/26
+    clueDigits: [9, 7, 2, 6],
+  /* Colored date blocks — each clue digit lights its block when placed correctly */
+    dateBlocks: [
+      { digit: 9, part: 'day',   color: '#F59E0B', label: 'Day' },
+      { digit: 7, part: 'month', color: '#EC4899', label: 'Month' },
+      { digit: 2, part: 'year',  color: '#38BDF8', label: 'Year', suffix: true },
+      { digit: 6, part: 'year',  color: '#A78BFA', label: 'Year', suffix: true },
+    ],
+    clueColors: { 9: '#F59E0B', 7: '#EC4899', 2: '#38BDF8', 6: '#A78BFA' },
+  },
+
+  /* ---------------------------------------------------------
+   * GAME 4a — HANGMAN (optional finale)
+   * ------------------------------------------------------- */
+  hangman: {
+    word: 'FOLKS',
+    displayWord: 'HAPPY FOLKS',
+    maxWrong: 6,
+    hints: [
+      null,
+      null,
+      '💡 It\'s part of the restaurant name',
+      '💡 Five letters — starts with F',
+      '💡 You\'re literally going there for dinner!',
+      '💡 F _ _ _ _',
+    ],
   },
 
   /* ---------------------------------------------------------
@@ -61,56 +90,70 @@ export const CONFIG = {
         options: ['Baby Boy', 'Crazy in Love', 'Naughty Girl', 'Me, Myself and I'],
         answer: 1,
         fact: '"Crazy in Love" (2003) opened her debut album Dangerously in Love and won 2 Grammys.',
-        video: 'https://www.youtube.com/watch?v=ViwtNLUqkMY',
-        videoLabel: 'Watch "Crazy in Love"',
+        clip: 'audio/clips/crazy-in-love.mp3',
+        clipStart: 45,
+        clipDuration: 16,
+        clipLabel: '🎵 Crazy in Love',
       },
       {
         q: 'Decode the emoji: 💃💃💃 💍🙌 — which anthem is this?',
         options: ['Irreplaceable', 'Diva', 'Single Ladies (Put a Ring on It)', 'Get Me Bodied'],
         answer: 2,
         fact: 'The "Single Ladies" one-take dance video became one of the most imitated videos ever.',
-        video: 'https://www.youtube.com/watch?v=4m1EFMoRFvY',
-        videoLabel: 'Watch "Single Ladies"',
+        clip: 'audio/clips/single-ladies.mp3',
+        clipStart: 30,
+        clipDuration: 14,
+        clipLabel: '🎵 Single Ladies',
       },
       {
         q: '"Remember those walls I built? Well baby, they\'re tumbling down..." — which album is "Halo" from?',
         options: ['4', 'I Am... Sasha Fierce', 'B\'Day', 'Lemonade'],
         answer: 1,
         fact: '"Halo" (2008) is one of her biggest ballads — I Am... Sasha Fierce was a double album with two personalities.',
-        video: 'https://www.youtube.com/watch?v=bnVUHWCynig',
-        videoLabel: 'Watch "Halo"',
+        clip: 'audio/clips/halo.mp3',
+        clipStart: 55,
+        clipDuration: 16,
+        clipLabel: '🎵 Halo',
       },
       {
         q: 'Beyoncé served up a whole visual album with cameos, poetry and a baseball bat named "Hot Sauce". Which one?',
         options: ['Lemonade', 'Renaissance', 'Beyoncé', 'B\'Day'],
         answer: 0,
         fact: 'Lemonade (2016) premiered as a film on HBO. "Formation" was its lead single.',
-        video: 'https://www.youtube.com/watch?v=WDZJPJV__bQ',
-        videoLabel: 'Watch "Formation"',
+        clip: 'audio/clips/formation.mp3',
+        clipStart: 40,
+        clipDuration: 14,
+        clipLabel: '🎵 Formation',
       },
       {
         q: 'Before going solo, Beyoncé led which iconic group?',
         options: ['TLC', 'En Vogue', 'Destiny\'s Child', '3LW'],
         answer: 2,
         fact: 'Destiny\'s Child sold over 60 million records — "Say My Name", "Survivor", "Bootylicious"... icons.',
-        video: 'https://www.youtube.com/results?search_query=destinys+child+say+my+name+official+video',
-        videoLabel: 'Watch "Say My Name"',
+        clip: 'audio/clips/say-my-name.mp3',
+        clipStart: 35,
+        clipDuration: 14,
+        clipLabel: '🎵 Say My Name',
       },
       {
         q: 'What is the name of Beyoncé\'s fearless on-stage alter ego?',
         options: ['Queen Bey', 'Sasha Fierce', 'Yoncé', 'Mrs. Carter'],
         answer: 1,
         fact: 'She created Sasha Fierce to unleash her wild stage persona — then retired her in 2010, saying they had merged.',
-        video: 'https://www.youtube.com/results?search_query=beyonce+sasha+fierce+interview',
-        videoLabel: 'Learn about Sasha Fierce',
+        clip: 'audio/clips/sweet-dreams.mp3',
+        clipStart: 42,
+        clipDuration: 12,
+        clipLabel: '🎵 Sweet Dreams',
       },
       {
         q: '"Who run the world?" Finish the lyric — and name the answer.',
         options: ['Money', 'Girls', 'Love', 'Us'],
         answer: 1,
         fact: '"Run the World (Girls)" is from the album 4 (2011), named after her favourite number.',
-        video: 'https://www.youtube.com/watch?v=VBmMU_iwe6U',
-        videoLabel: 'Watch "Run the World (Girls)"',
+        clip: 'audio/clips/run-the-world.mp3',
+        clipStart: 48,
+        clipDuration: 14,
+        clipLabel: '🎵 Run the World (Girls)',
       },
       {
         q: 'In December 2013 Beyoncé broke the internet by doing WHAT?',
@@ -122,24 +165,30 @@ export const CONFIG = {
         ],
         answer: 1,
         fact: 'The self-titled visual album BEYONCÉ appeared overnight with 17 videos. The surprise-drop era began.',
-        video: 'https://www.youtube.com/results?search_query=beyonce+xo+official+video',
-        videoLabel: 'Watch "XO"',
+        clip: 'audio/clips/xo.mp3',
+        clipStart: 38,
+        clipDuration: 14,
+        clipLabel: '🎵 XO',
       },
       {
         q: 'Which city does Queen Bey proudly call her hometown?',
         options: ['Atlanta', 'New Orleans', 'Houston', 'Dallas'],
         answer: 2,
         fact: 'Houston, Texas — "H-Town vicious". She shouts it out across her whole catalogue.',
-        video: 'https://www.youtube.com/results?search_query=beyonce+no+angel+official+video',
-        videoLabel: 'Watch "No Angel" (her Houston love letter)',
+        clip: 'audio/clips/no-angel.mp3',
+        clipStart: 50,
+        clipDuration: 12,
+        clipLabel: '🎵 No Angel',
       },
       {
         q: 'Renaissance (2022) opened a new era. Which track was its house-music lead single?',
         options: ['CUFF IT', 'ALIEN SUPERSTAR', 'BREAK MY SOUL', 'VIRGO\'S GROOVE'],
         answer: 2,
         fact: '"BREAK MY SOUL" hit #1 and sampled Robin S\'s "Show Me Love". Release a wiggle... you earned it.',
-        video: 'https://www.youtube.com/results?search_query=beyonce+break+my+soul+official',
-        videoLabel: 'Listen to "BREAK MY SOUL"',
+        clip: 'audio/clips/break-my-soul.mp3',
+        clipStart: 44,
+        clipDuration: 14,
+        clipLabel: '🎵 BREAK MY SOUL',
       },
       {
         q: 'With Cowboy Carter (2024), Beyoncé became the first Black woman in history to...',
@@ -151,16 +200,20 @@ export const CONFIG = {
         ],
         answer: 1,
         fact: '"TEXAS HOLD \'EM" made chart history — and Cowboy Carter later won Album of the Year at the Grammys.',
-        video: 'https://www.youtube.com/results?search_query=beyonce+texas+hold+em+official',
-        videoLabel: 'Listen to "TEXAS HOLD \'EM"',
+        clip: 'audio/clips/texas-hold-em.mp3',
+        clipStart: 36,
+        clipDuration: 14,
+        clipLabel: '🎵 TEXAS HOLD \'EM',
       },
       {
         q: 'Final one: Beyoncé holds the all-time record for the most WHAT won by any artist, ever?',
         options: ['Oscars', 'VMAs', 'Grammy Awards', 'Emmys'],
         answer: 2,
         fact: 'The most Grammy Awards of any artist in history. Bow down. 👑',
-        video: 'https://www.youtube.com/results?search_query=beyonce+love+on+top+official+video',
-        videoLabel: 'Celebrate with "Love on Top"',
+        clip: 'audio/clips/love-on-top.mp3',
+        clipStart: 52,
+        clipDuration: 16,
+        clipLabel: '🎵 Love on Top',
       },
     ],
   },
@@ -253,13 +306,49 @@ export const CONFIG = {
   },
 
   /* ---------------------------------------------------------
+   * STORY BRIDGES — romantic transitions between games
+   * ------------------------------------------------------- */
+  bridges: {
+    candy: {
+      kicker: 'Clue #1 unlocked',
+      subtext: 'Your mystery meal is waiting…',
+      nextLabel: 'Find the secret date →',
+    },
+    sudoku: {
+      kicker: 'Clue #2 unlocked',
+      subtext: 'Mark your calendar — the date is set.',
+      nextLabel: 'Discover the restaurant →',
+    },
+    quiz: {
+      kicker: 'Clue #3 unlocked',
+      subtext: 'You know your Beyoncé — now you know where we\'re going.',
+      nextLabel: 'Play the grand finale →',
+    },
+    finale: {
+      kicker: 'You did it!',
+      subtext: 'Every clue is yours — the full surprise awaits.',
+      nextLabel: 'See it all again 💝',
+    },
+    barn: {
+      kicker: 'Final clue complete',
+      subtext: 'Biscuit hung the sign. Every mystery is solved.',
+      nextLabel: 'See the grand reveal ✨',
+    },
+    hangman: {
+      kicker: 'Final clue complete',
+      subtext: 'You spelled it out — the sign is revealed!',
+      nextLabel: 'See the grand reveal ✨',
+    },
+  },
+
+  /* ---------------------------------------------------------
    * GAMES LIST — order = unlock order
    * ------------------------------------------------------- */
   games: [
     { id: 'candy',  title: 'Candy Match',       emoji: '🍬', tagline: 'Match candies to reveal the meal', clue: 'The Mystery Meal' },
     { id: 'sudoku', title: 'Number Garden',     emoji: '🔢', tagline: 'Solve the grid to uncover the date', clue: 'The Secret Date' },
     { id: 'quiz',   title: 'Beyoncé Challenge', emoji: '👑', tagline: 'Prove your Bey knowledge',           clue: 'The Restaurant' },
-    { id: 'barn',   title: 'Barn Makeover',     emoji: '🐴', tagline: 'Help Biscuit decorate the barn',     clue: 'The Final Sign' },
+    { id: 'finale', title: 'Grand Finale',      emoji: '💝', tagline: 'Rub away the hearts & reveal the sign', clue: 'The Final Sign' },
   ],
 
   /* ---------------------------------------------------------
@@ -273,8 +362,8 @@ export const CONFIG = {
     { id: 'flawless-mind', name: 'Flawless Mind',        emoji: '💎', desc: 'Solved Sudoku with no mistakes' },
     { id: 'queen-bey',     name: 'Certified Beyhive',    emoji: '👑', desc: 'Completed the Beyoncé Challenge' },
     { id: 'perfect-diva',  name: 'Perfect Diva',         emoji: '🐝', desc: 'Answered every quiz question right first try' },
-    { id: 'dream-barn',    name: 'Interior Designer',    emoji: '🏡', desc: 'Gave Biscuit a dream barn' },
-    { id: 'true-love',     name: 'Mystery Solved',       emoji: '💘', desc: 'Uncovered the whole surprise' },
+    { id: 'grand-finale',  name: 'Mystery Solved',       emoji: '💝', desc: 'Revealed the final sign' },
+    { id: 'true-love',     name: 'True Love',            emoji: '💘', desc: 'Saw the full date surprise' },
     { id: 'secret-heart',  name: 'Secret Admirer',       emoji: '💌', desc: 'Found a hidden easter egg' },
     { id: 'night-owl',     name: 'Night Owl',            emoji: '🌙', desc: 'Tried dark mode' },
   ],
@@ -286,19 +375,38 @@ export const CONFIG = {
    * generated ambient loop.
    * ------------------------------------------------------- */
   audio: {
-    musicFile: 'audio/music.mp3',
-    sfxFiles: {
-      // name: 'audio/name.mp3'  — uncomment / add files to override synth
-      // tap: 'audio/tap.mp3',
-      // match: 'audio/match.mp3',
-      // win: 'audio/win.mp3',
-    },
-    musicVolume: 0.35,
+    musicVolume: 0.32,
+    clipVolume: 0.55,
     sfxVolume: 0.5,
+    /* Background music — pick one from the bar at the top */
+    musicTracks: [
+      {
+        id: 'halo',
+        label: 'Halo',
+        emoji: '💫',
+        file: 'audio/clips/halo.mp3',
+        start: 0,
+      },
+      {
+        id: 'love',
+        label: 'Love on Top',
+        emoji: '💗',
+        file: 'audio/clips/love-on-top.mp3',
+        start: 0,
+      },
+      {
+        id: 'crazy',
+        label: 'Crazy in Love',
+        emoji: '✨',
+        file: 'audio/clips/crazy-in-love.mp3',
+        start: 0,
+      },
+    ],
+    sfxFiles: {},
   },
 
   /* Storage key — bump the version to force a fresh save */
-  storageKey: 'mystery-date-save-v1',
+  storageKey: 'mystery-date-save-v3',
 
   /* ---------------------------------------------------------
    * PREVIEW / DEV — flip these off before sharing the gift
@@ -306,7 +414,7 @@ export const CONFIG = {
    * showSkipButtons: "Skip ⏭" in each game jumps to its reveal
    * ------------------------------------------------------- */
   features: {
-    unlockAllGames: true,
-    showSkipButtons: true,
+    unlockAllGames: false,
+    showSkipButtons: false,
   },
 };

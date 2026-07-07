@@ -1,13 +1,5 @@
 /**
- * Audio — tasteful UI sounds + background music.
- *
- * HOW TO REPLACE SOUNDS WITH YOUR OWN FILES:
- *   1. Drop `music.mp3` into /audio  → replaces the generated ambient loop.
- *   2. Add entries in CONFIG.audio.sfxFiles, e.g.  tap: 'audio/tap.mp3'
- *      → that file plays instead of the built-in synthesized sound.
- *
- * With no files present, everything is synthesized with the Web Audio API,
- * so the game ships silent-asset-free and still sounds great.
+ * Audio — UI sounds, quiz clips, and selectable background music.
  */
 import { CONFIG } from '../config.js';
 import { state, saveState } from './storage.js';
@@ -18,14 +10,17 @@ class AudioManager {
     this.master = null;
     this.sfxGain = null;
     this.musicGain = null;
-    this.fileSfx = {};        // name -> HTMLAudioElement (verified loadable)
-    this.musicEl = null;      // HTMLAudio for music.mp3 if present
-    this.musicTimer = null;   // scheduler for generative music
+    this.fileSfx = {};
+    this.musicEl = null;
+    this.musicTrackId = null;
+    this.musicTimer = null;
     this.bar = 0;
-    this.started = false;
+    this.clipEl = null;
+    this.clipTimer = null;
+    this.clipOnEnd = null;
+    this.musicDucked = false;
   }
 
-  /** Must be called from a user gesture (tap) — browsers require it. */
   init() {
     if (this.ctx) { this.resume(); return; }
     try {
@@ -38,7 +33,7 @@ class AudioManager {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = CONFIG.audio.musicVolume;
       this.musicGain.connect(this.master);
-      this.probeFiles();
+      this.probeSfx();
       if (state.settings.music) this.startMusic();
     } catch (e) {
       console.warn('Audio unavailable', e);
@@ -49,32 +44,70 @@ class AudioManager {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
   }
 
-  /** Check for optional replacement files without blocking anything. */
-  probeFiles() {
+  probeSfx() {
     for (const [name, src] of Object.entries(CONFIG.audio.sfxFiles || {})) {
       const el = new Audio();
       el.src = src;
       el.preload = 'auto';
       el.addEventListener('canplaythrough', () => { this.fileSfx[name] = el; }, { once: true });
     }
-    const m = new Audio();
-    m.src = CONFIG.audio.musicFile;
-    m.loop = true;
-    m.volume = CONFIG.audio.musicVolume;
-    m.preload = 'auto';
-    m.addEventListener('canplaythrough', () => {
-      this.musicEl = m;
-      // Swap generative music for the real file if music is playing
-      if (this.musicTimer) { this.stopGenerative(); if (state.settings.music) m.play().catch(() => {}); }
-    }, { once: true });
+  }
+
+  getTrack(id) {
+    return CONFIG.audio.musicTracks?.find(t => t.id === id)
+      || CONFIG.audio.musicTracks?.[0];
+  }
+
+  /* ================= Quiz clips ================= */
+
+  playClip(src, opts = {}) {
+    if (!state.settings.sound || !src) return;
+    this.stopClip();
+    this.duckMusic(true);
+    const { start = 0, duration = 18, label = '', onEnd } = opts;
+    const el = new Audio(src);
+    el.volume = CONFIG.audio.clipVolume ?? 0.55;
+    el.preload = 'auto';
+    this.clipEl = el;
+    this.clipOnEnd = onEnd || null;
+    const begin = () => {
+      try { el.currentTime = Math.max(0, start); } catch { /* ignore */ }
+      el.play().catch(() => { if (onEnd) onEnd(false); });
+    };
+    if (el.readyState >= 1) begin();
+    else el.addEventListener('canplay', begin, { once: true });
+    if (duration > 0) {
+      this.clipTimer = setTimeout(() => this.stopClip(), duration * 1000);
+    }
+    el.addEventListener('ended', () => this.stopClip());
+    if (label && typeof window.__onClipPlay === 'function') window.__onClipPlay(label);
+  }
+
+  stopClip() {
+    if (this.clipTimer) { clearTimeout(this.clipTimer); this.clipTimer = null; }
+    if (this.clipEl) {
+      this.clipEl.pause();
+      this.clipEl.src = '';
+      this.clipEl = null;
+    }
+    this.duckMusic(false);
+    const cb = this.clipOnEnd;
+    this.clipOnEnd = null;
+    if (cb) cb(true);
+    if (typeof window.__onClipStop === 'function') window.__onClipStop();
+  }
+
+  duckMusic(duck) {
+    if (!this.musicEl || this.musicDucked === duck) return;
+    this.musicDucked = duck;
+    const vol = duck ? CONFIG.audio.musicVolume * 0.15 : CONFIG.audio.musicVolume;
+    try {
+      this.musicEl.volume = vol;
+    } catch { /* ignore */ }
   }
 
   /* ================= SFX ================= */
 
-  /**
-   * Play a named sound effect.
-   * opts.pitch — semitone-ish multiplier step for escalating combos.
-   */
   play(name, opts = {}) {
     if (!state.settings.sound || !this.ctx) return;
     this.resume();
@@ -89,7 +122,6 @@ class AudioManager {
     if (recipe) recipe(this, opts);
   }
 
-  /** One synthesized tone. All times are relative seconds. */
   tone({ freq = 440, end = null, type = 'sine', dur = 0.15, vol = 0.5, delay = 0, attack = 0.005 }) {
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
@@ -105,19 +137,69 @@ class AudioManager {
     osc.stop(t + dur + 0.05);
   }
 
-  /* ================= MUSIC ================= */
+  /* ================= Background music ================= */
 
   startMusic() {
     if (!this.ctx) return;
-    if (this.musicEl) { this.musicEl.play().catch(() => {}); return; }
+    const id = state.settings.musicTrack || CONFIG.audio.musicTracks[0]?.id;
+    this.playMusicTrack(id);
+  }
+
+  playMusicTrack(id) {
+    const track = this.getTrack(id);
+    if (!track) {
+      this.startGenerative();
+      return;
+    }
+
+    this.stopGenerative();
+    if (this.musicEl) {
+      this.musicEl.pause();
+      this.musicEl = null;
+    }
+
+    const el = new Audio(track.file);
+    el.loop = true;
+    el.volume = CONFIG.audio.musicVolume;
+    el.preload = 'auto';
+    this.musicEl = el;
+    this.musicTrackId = track.id;
+
+    const playFrom = () => {
+      try { el.currentTime = track.start || 0; } catch { /* ignore */ }
+      if (state.settings.music) el.play().catch(() => this.startGenerative());
+    };
+
+    if (el.readyState >= 1) playFrom();
+    else {
+      el.addEventListener('canplay', playFrom, { once: true });
+      el.addEventListener('error', () => this.startGenerative(), { once: true });
+    }
+  }
+
+  setMusicTrack(id) {
+    state.settings.musicTrack = id;
+    saveState();
+    if (!state.settings.music) return;
+    this.playMusicTrack(id);
+  }
+
+  startGenerative() {
     if (this.musicTimer) return;
+    if (this.musicEl) {
+      this.musicEl.pause();
+      this.musicEl = null;
+    }
     this.bar = 0;
-    this.scheduleBar();                       // play immediately
+    this.scheduleBar();
     this.musicTimer = setInterval(() => this.scheduleBar(), 3200);
   }
 
   stopMusic() {
-    if (this.musicEl) this.musicEl.pause();
+    if (this.musicEl) {
+      this.musicEl.pause();
+      this.musicEl.currentTime = 0;
+    }
     this.stopGenerative();
   }
 
@@ -125,11 +207,9 @@ class AudioManager {
     if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
   }
 
-  /** Generative placeholder music: soft dreamy chords + sparkles. */
   scheduleBar() {
     if (!this.ctx || !state.settings.music) return;
     const t = this.ctx.currentTime + 0.05;
-    // Cmaj7 → Am9 → Fmaj7 → G6 (frequencies, gentle voicings)
     const CHORDS = [
       [261.63, 329.63, 392.0, 493.88],
       [220.0, 261.63, 329.63, 440.0],
@@ -138,7 +218,6 @@ class AudioManager {
     ];
     const chord = CHORDS[this.bar % CHORDS.length];
     chord.forEach((f, i) => this.musicNote(f / 2, t + i * 0.03, 3.4, 0.05));
-    // Sparkle melody note from C-pentatonic, most bars
     if (this.bar % 4 !== 3) {
       const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
       const n = PENTA[Math.floor(Math.random() * PENTA.length)];
@@ -160,17 +239,19 @@ class AudioManager {
     osc.stop(t + dur + 0.1);
   }
 
-  /* ================= Settings ================= */
-
   setSound(on) { state.settings.sound = on; saveState(); }
   setMusic(on) {
     state.settings.music = on;
     saveState();
-    on ? this.startMusic() : this.stopMusic();
+    if (on) {
+      this.init();
+      this.startMusic();
+    } else {
+      this.stopMusic();
+    }
   }
 }
 
-/* ---------- Synth recipes for every game sound ---------- */
 const RECIPES = {
   tap:     (a) => a.tone({ freq: 620, end: 350, type: 'triangle', dur: 0.07, vol: 0.25 }),
   click:   (a) => a.tone({ freq: 900, end: 700, type: 'sine', dur: 0.05, vol: 0.18 }),
@@ -181,7 +262,7 @@ const RECIPES = {
     a.tone({ freq: 840 * p, end: 1400 * p, type: 'triangle', dur: 0.09, vol: 0.15, delay: 0.02 });
   },
   match:   (a, o) => {
-    const p = Math.pow(1.1225, Math.min(o.pitch || 0, 8));      // rises with combo
+    const p = Math.pow(1.1225, Math.min(o.pitch || 0, 8));
     [523.25, 659.25, 783.99].forEach((f, i) =>
       a.tone({ freq: f * p, type: 'sine', dur: 0.18, vol: 0.3, delay: i * 0.045 }));
   },

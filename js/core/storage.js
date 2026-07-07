@@ -14,11 +14,13 @@ function defaults() {
     settings: {
       sound: true,
       music: true,
+      musicTrack: 'halo',              // id from CONFIG.audio.musicTracks
       haptics: true,
       theme: 'auto',                   // 'auto' | 'light' | 'dark'
       previewMode: false,              // unlock all games + skip buttons
     },
     endingSeen: false,
+    storyWelcomed: false,
     stats: { bestCombo: 0, sudokuMistakes: 0, quizFirstTryPerfect: false },
   };
 }
@@ -59,7 +61,14 @@ export function resetProgress() {
 
 /** Count of completed games. */
 export function completedCount() {
-  return CONFIG.games.filter(g => state.completed[g.id]).length;
+  let n = CONFIG.games.filter(g => g.id !== 'finale' && state.completed[g.id]).length;
+  if (isFinaleComplete()) n++;
+  return n;
+}
+
+/** Game 4 done. */
+export function isFinaleComplete() {
+  return !!state.completed.finale;
 }
 
 /** Preview mode — unlock all games and show skip buttons. */

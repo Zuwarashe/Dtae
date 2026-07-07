@@ -58,6 +58,92 @@
   box-shadow: var(--shadow-clay);
 }
 
+/* ---------- Fixed music bar (top) ---------- */
+.music-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(env(safe-area-inset-top), 6px) 10px 8px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 20px -8px rgba(168, 85, 247, .25);
+}
+.music-bar.hidden { display: none; }
+
+.music-mute {
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.music-mute:active { transform: scale(.9); }
+
+.music-bar-label {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.music-pills {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.music-pills::-webkit-scrollbar { display: none; }
+
+.music-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+}
+.music-pill:active { transform: scale(.94); }
+.music-pill.active {
+  background: var(--grad-primary);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 14px -4px rgba(236, 72, 153, .5);
+}
+.music-pill .mp-emoji { font-size: 14px; }
+.music-pill .mp-label { white-space: nowrap; }
+
+@media (max-width: 400px) {
+  .music-bar-label { display: none; }
+  .music-pill { padding: 6px 10px; }
+  .music-pill .mp-label { font-size: 11px; }
+}
+@media (max-width: 340px) {
+  .music-pill .mp-label { display: none; }
+  .music-pill { padding: 6px 9px; min-width: 40px; justify-content: center; }
+}
+
 /* ---------- Loading screen ---------- */
 .loading-wrap {
   margin: auto;
@@ -370,6 +456,147 @@
 .ach-item.locked { opacity: .45; filter: grayscale(1); }
 .ach-item .a-name { font-weight: 800; font-size: 14px; }
 .ach-item .a-desc { font-size: 12px; color: var(--ink-soft); }
+
+/* ---------- Final game choice ---------- */
+.choice-stage {
+  margin: auto;
+  text-align: center;
+  padding: var(--space-4) 0 10vh;
+  max-width: 480px;
+}
+.choice-kicker {
+  font-size: 12px; font-weight: 800; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--pink);
+}
+.choice-title {
+  font-size: clamp(26px, 7vw, 34px);
+  margin: var(--space-2) 0;
+  background: var(--grad-primary);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.choice-sub { color: var(--ink-soft); font-size: 15px; margin-bottom: var(--space-5); line-height: 1.5; }
+.choice-cards { display: flex; flex-direction: column; gap: var(--space-3); }
+.choice-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-clay);
+  border: 2.5px solid transparent;
+  transition: transform var(--dur-fast) var(--ease-spring), border-color var(--dur-fast), box-shadow var(--dur-med);
+  text-align: center;
+}
+.choice-card:active { transform: scale(.96); }
+.choice-card:hover { box-shadow: var(--shadow-pop); border-color: rgba(236, 72, 153, .35); }
+.choice-emoji { font-size: 52px; }
+.choice-name { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.choice-desc { font-size: 13px; color: var(--ink-soft); max-width: 280px; line-height: 1.45; }
+
+/* ---------- Story bridge (between games) ---------- */
+.menu-continue { margin-bottom: var(--space-4); animation: glow-pulse 2.4s ease-in-out infinite; }
+
+.bridge-stage {
+  margin: auto;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0 8vh;
+  position: relative;
+}
+.bridge-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bridge-spark {
+  position: absolute;
+  font-size: 20px;
+  opacity: 0;
+  animation: bridge-sparkle 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.4s);
+  left: calc(12% + var(--i) * 22%);
+  top: calc(8% + (var(--i) % 2) * 12%);
+}
+@keyframes bridge-sparkle {
+  0%, 100% { opacity: 0; transform: scale(.6) rotate(0deg); }
+  40% { opacity: .7; transform: scale(1.1) rotate(18deg); }
+}
+.bridge-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--pink);
+  margin-top: var(--space-4);
+}
+.bridge-emoji {
+  font-size: clamp(64px, 18vw, 96px);
+  line-height: 1;
+  transform: scale(.4);
+  opacity: 0;
+  transition: transform .7s var(--ease-spring), opacity .5s var(--ease-out);
+}
+.bridge-emoji.show { transform: scale(1); opacity: 1; animation: bounce-soft 2.2s ease-in-out infinite; }
+.bridge-reveal-wrap {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-clay);
+}
+.bridge-reveal {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 7vw, 38px);
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--grad-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transform: translateY(18px);
+  opacity: 0;
+  transition: transform .65s var(--ease-spring), opacity .5s var(--ease-out);
+}
+.bridge-reveal.show { transform: none; opacity: 1; }
+.bridge-sub {
+  color: var(--ink-soft);
+  font-size: 15px;
+  max-width: 320px;
+  line-height: 1.5;
+  min-height: 2.8em;
+}
+.bridge-dots {
+  display: flex;
+  gap: 8px;
+  margin: var(--space-2) 0 var(--space-4);
+}
+.bridge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(128, 90, 180, .2);
+  transition: width .45s var(--ease-spring), background .35s;
+  animation: pop-in .5s var(--ease-spring) both;
+  animation-delay: var(--delay);
+}
+.bridge-dot.done {
+  width: 28px;
+  background: var(--grad-primary);
+}
+.bridge-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
 
 /* ---------- Reveal (clue found) card ---------- */
 .reveal-stage { padding: var(--space-4) 0; }

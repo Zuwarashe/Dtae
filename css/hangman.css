@@ -1,0 +1,124 @@
+/* ============================================================
+   GAME 4a — HANGMAN / WORD RESCUE styles
+   ============================================================ */
+
+.hangman-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.hangman-top {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.hangman-figure-wrap {
+  flex-shrink: 0;
+  width: clamp(110px, 32vw, 150px);
+  height: clamp(130px, 38vw, 175px);
+  background: var(--surface-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 8px;
+  box-shadow: var(--shadow-clay);
+}
+
+.hangman-figure-wrap svg { width: 100%; height: 100%; }
+
+.hangman-info { flex: 1; min-width: 0; }
+.hangman-wrong-label { font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-bottom: 6px; }
+.hangman-hearts { display: flex; gap: 4px; margin-bottom: 8px; }
+.hangman-heart {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: rgba(236, 72, 153, .2);
+  transition: background .3s, box-shadow .3s;
+}
+.hangman-heart.lost { background: var(--red); box-shadow: 0 0 8px rgba(239, 68, 68, .5); }
+.hangman-hint {
+  font-size: 13px; font-weight: 700; color: var(--gold);
+  background: rgba(245, 158, 11, .12);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-top: 6px;
+  animation: pop-in .4s var(--ease-spring);
+}
+.hangman-wrong-letters {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;
+}
+.hangman-wrong-letters span {
+  font-family: var(--font-display);
+  font-size: 13px; font-weight: 800;
+  color: var(--red);
+  text-decoration: line-through;
+  opacity: .7;
+}
+
+.hangman-word {
+  display: flex; justify-content: center; flex-wrap: wrap;
+  gap: 6px;
+  padding: var(--space-3) 0;
+}
+.h-letter {
+  width: clamp(34px, 9vw, 44px);
+  height: clamp(42px, 11vw, 54px);
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 5.5vw, 28px);
+  font-weight: 700;
+  border: 2.5px solid var(--border);
+  background: var(--surface);
+  color: transparent;
+  transition: all .3s var(--ease-spring);
+}
+.h-letter.revealed {
+  color: var(--ink);
+  border-color: var(--violet-soft);
+  background: rgba(139, 92, 246, .08);
+  animation: pop-in .35s var(--ease-spring);
+}
+.h-letter.won {
+  color: #fff;
+  border-color: transparent;
+  background: var(--grad-gold);
+  animation: tile-solved .7s var(--ease-spring) both;
+}
+.h-letter.space { width: 16px; border: none; background: transparent; }
+
+.hangman-keyboard { display: flex; flex-direction: column; gap: 6px; }
+.hangman-kb-row { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
+.h-key {
+  min-width: clamp(30px, 8.5vw, 38px);
+  height: 44px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast), color var(--dur-fast);
+}
+.h-key:not(:disabled):active { transform: scale(.9); }
+.h-key.hit { background: var(--grad-green); color: #fff; border-color: transparent; }
+.h-key.miss { opacity: .35; color: var(--red); text-decoration: line-through; }
+.h-key:disabled { cursor: default; }
+
+.hangman-win, .hangman-lose {
+  text-align: center;
+  padding: var(--space-4);
+  animation: pop-in .6s var(--ease-spring);
+}
+.hangman-win .hw-emoji { font-size: 64px; animation: bounce-soft 2s ease-in-out infinite; }
+.hangman-win .hw-word {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 700;
+  background: var(--grad-gold);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  margin: var(--space-2) 0;
+}
