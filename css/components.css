@@ -1,0 +1,385 @@
+/* ============================================================
+   MYSTERY DATE — Components: buttons, cards, modals, menu, HUD
+   ============================================================ */
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 14px 26px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--grad-primary);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast), filter var(--dur-fast);
+  will-change: transform;
+}
+.btn:active { transform: scale(.94); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.btn-gold  { background: var(--grad-gold); }
+.btn-green { background: var(--grad-green); }
+.btn-lg    { min-height: 60px; font-size: 19px; width: 100%; }
+.btn-ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--border);
+}
+
+.icon-btn {
+  width: 48px; height: 48px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.icon-btn:active { transform: scale(.88) rotate(-6deg); }
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-clay);
+  padding: var(--space-5);
+}
+.card-glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-clay);
+}
+
+/* ---------- Loading screen ---------- */
+.loading-wrap {
+  margin: auto;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--space-3);
+  padding-bottom: 10vh;
+}
+.loading-logo {
+  font-size: 84px;
+  animation: heart-beat 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 12px 24px rgba(236, 72, 153, .4));
+}
+.loading-title {
+  font-size: 42px;
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.loading-sub { color: var(--ink-soft); font-size: 16px; }
+.loading-bar {
+  width: min(280px, 70vw);
+  height: 14px;
+  margin-top: var(--space-4);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.12);
+  overflow: hidden;
+}
+.loading-fill {
+  height: 100%; width: 0%;
+  border-radius: 999px;
+  background: var(--grad-primary);
+  transition: width .3s var(--ease-out);
+}
+.loading-tip { color: var(--ink-faint); font-size: 13px; min-height: 1.4em; }
+
+/* ---------- Menu ---------- */
+.menu-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-4);
+}
+.menu-title {
+  font-size: clamp(30px, 8vw, 38px);
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  cursor: pointer;
+}
+.menu-sub { color: var(--ink-soft); font-size: 14px; margin-top: 4px; }
+.menu-actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
+
+/* Progress band */
+.progress-band { padding: var(--space-4) var(--space-5); margin-bottom: var(--space-4); }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-weight: 800; font-size: 14px; color: var(--ink-soft);
+  margin-bottom: var(--space-2);
+}
+.progress-track {
+  height: 16px; border-radius: 999px;
+  background: rgba(128, 90, 180, .14);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%;
+  border-radius: 999px;
+  background: var(--grad-primary);
+  background-size: 200% 100%;
+  animation: shimmer 2.4s linear infinite;
+  transition: width .8s var(--ease-spring);
+}
+
+/* Clue chips under progress */
+.clue-row { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
+.clue-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-faint);
+  border: 1.5px dashed var(--border);
+}
+.clue-chip.solved {
+  color: #fff;
+  background: var(--grad-primary);
+  border-style: solid;
+  animation: pop-in var(--dur-med) var(--ease-spring);
+}
+
+/* Game cards grid */
+.game-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+}
+@media (min-width: 700px), (orientation: landscape) and (max-height: 480px) {
+  .game-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.game-card {
+  position: relative;
+  display: flex; align-items: center; gap: var(--space-4);
+  text-align: left;
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-med);
+  overflow: hidden;
+}
+.game-card:not(.locked):active { transform: scale(.96); }
+.game-card:not(.locked):hover { box-shadow: var(--shadow-pop); }
+.game-card .gc-emoji {
+  width: 64px; height: 64px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 38px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(236,72,153,.16), rgba(139,92,246,.16));
+  flex-shrink: 0;
+}
+.game-card .gc-body { flex: 1; min-width: 0; }
+.game-card .gc-num { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--ink-faint); }
+.game-card .gc-title { font-size: 20px; margin: 2px 0; }
+.game-card .gc-tag { font-size: 13px; color: var(--ink-soft); }
+.game-card .gc-status { font-size: 24px; flex-shrink: 0; }
+
+.game-card.locked { filter: saturate(.25); opacity: .72; cursor: not-allowed; }
+.game-card.locked .gc-emoji { filter: blur(3px); }
+.game-card.done { border: 2px solid rgba(16, 185, 129, .4); }
+.game-card.next-up { animation: glow-pulse 2.2s ease-in-out infinite; }
+.game-card.just-unlocked { animation: unlock-pop .9s var(--ease-spring); }
+
+/* ---------- Shared game screen header ---------- */
+.game-header {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-4);
+}
+.game-header h2 { font-size: 22px; flex: 1; text-align: center; }
+.game-header .spacer { width: 48px; flex-shrink: 0; }
+
+.btn-skip {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring), color var(--dur-fast);
+}
+.btn-skip:active { transform: scale(.92); color: var(--pink); }
+
+.preview-banner {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+  line-height: 1.45;
+}
+.preview-banner strong { color: var(--pink); }
+
+.menu-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.btn-preview {
+  flex: 1 1 calc(50% - var(--space-2));
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-clay);
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+.btn-preview:active { transform: scale(.94); }
+.btn-preview-ending {
+  flex: 1 1 100%;
+  background: var(--grad-gold);
+  color: #fff;
+  border: none;
+}
+
+/* ---------- Modal ---------- */
+#modal-root { position: fixed; inset: 0; z-index: var(--z-modal); pointer-events: none; }
+.modal-veil {
+  position: absolute; inset: 0;
+  background: rgba(25, 12, 40, .55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity var(--dur-med);
+  pointer-events: auto;
+}
+.modal-veil.show { opacity: 1; }
+.modal-card {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -46%) scale(.9);
+  width: min(92vw, 440px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: var(--surface-solid);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  opacity: 0;
+  transition: opacity var(--dur-med), transform var(--dur-med) var(--ease-spring);
+  pointer-events: auto;
+}
+.modal-card.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.modal-emoji { font-size: 64px; margin-bottom: var(--space-3); animation: bounce-soft 2s ease-in-out infinite; }
+.modal-title { font-size: 26px; margin-bottom: var(--space-2); }
+.modal-text { color: var(--ink-soft); font-size: 15px; margin-bottom: var(--space-4); }
+.modal-actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }
+
+/* ---------- Toasts (achievements / notices) ---------- */
+#toast-root {
+  position: fixed;
+  top: max(env(safe-area-inset-top), 12px);
+  left: 50%; transform: translateX(-50%);
+  z-index: var(--z-toast);
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--space-2);
+  width: min(94vw, 400px);
+  pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: var(--space-3);
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-pop);
+  animation: toast-in var(--dur-med) var(--ease-spring) both;
+}
+.toast.out { animation: toast-out var(--dur-med) ease-in both; }
+.toast .t-emoji { font-size: 28px; }
+.toast .t-name { font-weight: 800; font-size: 14px; }
+.toast .t-desc { font-size: 12px; color: var(--ink-soft); }
+.toast.toast-achievement { border: 2px solid var(--gold-soft); }
+
+/* ---------- Settings & achievements lists ---------- */
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row .s-label { font-weight: 800; font-size: 15px; }
+.settings-row .s-hint { font-size: 12px; color: var(--ink-soft); }
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  width: 56px; height: 32px;
+  border-radius: 999px;
+  background: rgba(128, 90, 180, .25);
+  transition: background var(--dur-med);
+  flex-shrink: 0;
+}
+.toggle::after {
+  content: '';
+  position: absolute; top: 3px; left: 3px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  transition: transform var(--dur-med) var(--ease-spring);
+}
+.toggle.on { background: var(--pink); }
+.toggle.on::after { transform: translateX(24px); }
+
+.ach-list { display: flex; flex-direction: column; gap: var(--space-2); text-align: left; }
+.ach-item {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.ach-item .a-emoji {
+  width: 44px; height: 44px; font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245,158,11,.2), rgba(236,72,153,.15));
+  flex-shrink: 0;
+}
+.ach-item.locked { opacity: .45; filter: grayscale(1); }
+.ach-item .a-name { font-weight: 800; font-size: 14px; }
+.ach-item .a-desc { font-size: 12px; color: var(--ink-soft); }
+
+/* ---------- Reveal (clue found) card ---------- */
+.reveal-stage { padding: var(--space-4) 0; }
+.reveal-big {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 700;
+  background: var(--grad-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: pop-in .7s var(--ease-spring) both;
+}

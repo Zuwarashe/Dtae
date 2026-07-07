@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#EC4899" />
+  <meta name="description" content="A mystery date adventure — solve four games to reveal the surprise." />
+  <title>Mystery Date 💝</title>
+
+  <!-- Favicon (inline SVG heart — no image file needed) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E💝%3C/text%3E%3C/svg%3E" />
+
+  <!-- Typography: Fredoka (display) + Nunito (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/candy.css" />
+  <link rel="stylesheet" href="css/sudoku.css" />
+  <link rel="stylesheet" href="css/quiz.css" />
+  <link rel="stylesheet" href="css/barn.css" />
+  <link rel="stylesheet" href="css/ending.css" />
+</head>
+<body>
+
+  <!-- Animated dreamy background (blobs + floating hearts) -->
+  <div id="bg-anim" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div id="bg-floaters"></div>
+  </div>
+
+  <!-- App screens -->
+  <main id="app">
+
+    <!-- LOADING -->
+    <section id="screen-loading" class="screen active" aria-label="Loading">
+      <div class="loading-wrap">
+        <div class="loading-logo" id="loading-logo">💝</div>
+        <h1 class="loading-title">Mystery Date</h1>
+        <p class="loading-sub">A tiny adventure made just for you</p>
+        <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+        <p class="loading-tip" id="loading-tip">Warming up the confetti cannons…</p>
+      </div>
+    </section>
+
+    <!-- MAIN MENU -->
+    <section id="screen-menu" class="screen" aria-label="Main menu">
+      <header class="menu-header">
+        <div class="menu-title-wrap">
+          <h1 class="menu-title" id="menu-title">Mystery&nbsp;Date</h1>
+          <p class="menu-sub" id="menu-sub">Solve every game to reveal your surprise 💝</p>
+        </div>
+        <div class="menu-actions">
+          <button class="icon-btn" id="btn-achievements" aria-label="Achievements">🏆</button>
+          <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+        </div>
+      </header>
+
+      <div class="progress-band card-glass">
+        <div class="progress-label">
+          <span>Mystery progress</span>
+          <span id="progress-count">0 / 4</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="menu-progress-fill"></div></div>
+        <div class="clue-row" id="clue-row"></div>
+      </div>
+
+      <div class="game-grid" id="game-grid"></div>
+
+      <button class="btn btn-gold btn-lg hidden" id="btn-ending">✨ Reveal the surprise ✨</button>
+    </section>
+
+    <!-- GAME 1: CANDY MATCH -->
+    <section id="screen-candy" class="screen game-screen" aria-label="Candy Match">
+      <div id="candy-root"></div>
+    </section>
+
+    <!-- GAME 2: SUDOKU -->
+    <section id="screen-sudoku" class="screen game-screen" aria-label="Sudoku">
+      <div id="sudoku-root"></div>
+    </section>
+
+    <!-- GAME 3: BEYONCÉ CHALLENGE -->
+    <section id="screen-quiz" class="screen game-screen" aria-label="Beyoncé Challenge">
+      <div id="quiz-root"></div>
+    </section>
+
+    <!-- GAME 4: BARN MAKEOVER -->
+    <section id="screen-barn" class="screen game-screen" aria-label="Barn Makeover">
+      <div id="barn-root"></div>
+    </section>
+
+    <!-- FINAL ENDING -->
+    <section id="screen-ending" class="screen" aria-label="The big reveal">
+      <div id="ending-root"></div>
+    </section>
+
+  </main>
+
+  <!-- Overlays -->
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

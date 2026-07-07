@@ -1,0 +1,158 @@
+/* ============================================================
+   GAME 1 — CANDY MATCH styles
+   ============================================================ */
+
+/* Collection meters */
+.candy-meters {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  margin-bottom: var(--space-4);
+}
+.cmeter {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: var(--radius-sm);
+  transition: transform var(--dur-fast) var(--ease-spring), background var(--dur-fast);
+}
+.cmeter .cm-emoji { font-size: 22px; }
+.cmeter .cm-count { font-size: 12px; font-weight: 800; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cmeter .cm-bar {
+  width: 100%; height: 6px;
+  border-radius: 999px;
+  background: rgba(128, 90, 180, .15);
+  overflow: hidden;
+}
+.cmeter .cm-bar div { height: 100%; border-radius: 999px; transition: width .35s var(--ease-out); }
+.cmeter.leader { background: rgba(236, 72, 153, .1); transform: scale(1.06); }
+.cmeter.full .cm-emoji { animation: tada .9s var(--ease-out) infinite; }
+
+/* Board */
+.candy-board-wrap { display: flex; justify-content: center; }
+.candy-board {
+  position: relative;
+  width: min(100%, 62dvh, 480px);
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-clay);
+  touch-action: none;                 /* we handle swipes ourselves */
+  overflow: hidden;
+  transition: filter var(--dur-med), transform var(--dur-med);
+}
+.candy-board.shuffling { filter: blur(4px) saturate(1.4); transform: scale(.97) rotate(1deg); }
+
+.candy-hint {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13px;
+  margin-top: var(--space-3);
+}
+
+/* Candy pieces */
+.candy {
+  position: absolute;
+  top: 0; left: 0;
+  width: var(--cell);
+  height: var(--cell);
+  display: flex; align-items: center; justify-content: center;
+  will-change: transform;
+  transition: transform .3s var(--ease-spring), opacity .25s;
+  cursor: pointer;
+}
+.candy.no-anim { transition: none !important; }
+.candy .c-inner {
+  width: 82%; height: 82%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--cell) * 0.52);
+  border-radius: 30%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(255,255,255,0) 42%),
+    var(--candy-color);
+  box-shadow:
+    inset 0 -4px 8px rgba(0,0,0,.18),
+    inset 0 3px 5px rgba(255,255,255,.5),
+    0 3px 8px -2px rgba(0,0,0,.28);
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast);
+}
+.candy:active .c-inner { transform: scale(.9); }
+.candy.selected .c-inner {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--candy-color), 0 6px 14px -2px rgba(0,0,0,.35);
+  animation: bounce-soft 0.8s ease-in-out infinite;
+}
+
+/* Entrance / exit */
+.candy.spawn .c-inner { transform: scale(0); }
+.candy.clearing { pointer-events: none; }
+.candy.clearing .c-inner { animation: candy-clear .28s var(--ease-out) forwards; }
+@keyframes candy-clear {
+  40%  { transform: scale(1.25); filter: brightness(1.6); }
+  100% { transform: scale(0); opacity: 0; }
+}
+.candy.spawn-special .c-inner { animation: pop-in .5s var(--ease-spring); }
+.candy.win-pulse .c-inner { animation: win-pulse .5s ease-in-out infinite alternate; }
+@keyframes win-pulse {
+  from { transform: scale(1); filter: brightness(1); }
+  to   { transform: scale(1.18); filter: brightness(1.45); }
+}
+
+/* Special candies */
+.candy.sp-striped-h .c-inner,
+.candy.sp-striped-v .c-inner { position: relative; overflow: hidden; }
+.candy.sp-striped-h .c-inner::after,
+.candy.sp-striped-v .c-inner::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.65) 0 4px, transparent 4px 10px);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.candy.sp-striped-v .c-inner::after {
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.65) 0 4px, transparent 4px 10px);
+}
+.candy.sp-wrapped .c-inner {
+  box-shadow:
+    0 0 0 3px rgba(255,255,255,.9),
+    0 0 14px 4px var(--candy-color),
+    inset 0 -4px 8px rgba(0,0,0,.18);
+  animation: wrapped-glow 1.2s ease-in-out infinite alternate;
+}
+@keyframes wrapped-glow {
+  from { filter: brightness(1); }
+  to   { filter: brightness(1.35); }
+}
+.candy.sp-color .c-inner {
+  background: conic-gradient(#FF5C7A, #FFC24B, #54D98C, #38BDF8, #A78BFA, #FF5C7A);
+  animation: spin-slow 3.5s linear infinite;
+}
+.candy.sp-color .c-inner { font-size: calc(var(--cell) * 0.4); }
+
+/* Meal reveal inside the win modal */
+.meal-reveal { min-height: 150px; display: flex; align-items: center; justify-content: center; }
+.mr-gift { font-size: 84px; animation: gift-shake .5s ease-in-out infinite; }
+.mr-gift.mr-pop { animation: gift-pop .9s var(--ease-spring) forwards; }
+@keyframes gift-shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-8deg) scale(1.04); }
+  75% { transform: rotate(8deg) scale(1.04); }
+}
+@keyframes gift-pop {
+  40%  { transform: scale(1.35) rotate(6deg); }
+  100% { transform: scale(0) rotate(-12deg); opacity: 0; }
+}
+.mr-meal { animation: pop-in .7s var(--ease-spring); }
+.mr-meal .mr-emoji { font-size: 84px; animation: bounce-soft 1.6s ease-in-out infinite; }
+.mr-meal .mr-name {
+  font-family: var(--font-display);
+  font-size: 26px; font-weight: 700;
+  background: var(--grad-gold);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  margin-top: 6px;
+}
+.mr-meal .mr-sub { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }

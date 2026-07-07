@@ -1,0 +1,159 @@
+/* ============================================================
+   GAME 2 — SUDOKU styles
+   ============================================================ */
+
+.sudoku-hud {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 6px var(--space-3);
+}
+.s-stat { font-weight: 800; font-size: 15px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* Board */
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  aspect-ratio: 1;
+  width: min(100%, 58dvh, 480px);
+  margin: 0 auto;
+  padding: 8px;
+  gap: 0;
+  overflow: hidden;
+}
+
+.scell {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: clamp(15px, 4.2vw, 24px);
+  font-weight: 500;
+  color: var(--pink);
+  border-radius: 6px;
+  transition: background var(--dur-fast), transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast);
+}
+.scell.box-r { border-right: 2.5px solid var(--ink-faint); }
+.scell.box-b { border-bottom: 2.5px solid var(--ink-faint); }
+
+.scell.given { color: var(--ink); font-weight: 600; }
+.scell.peer { background: rgba(139, 92, 246, .09); }
+.scell.same { background: rgba(236, 72, 153, .16); }
+.scell.sel {
+  background: rgba(236, 72, 153, .22);
+  box-shadow: inset 0 0 0 2.5px var(--pink);
+  z-index: 1;
+}
+.scell.wrong { color: var(--red); background: rgba(239, 68, 68, .12); }
+.scell.placed { animation: cell-placed .4s var(--ease-spring); }
+@keyframes cell-placed {
+  0% { transform: scale(.6); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+/* Pencil notes */
+.s-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%; height: 100%;
+  padding: 2px;
+}
+.s-notes i {
+  font-style: normal;
+  font-size: clamp(7px, 1.9vw, 10px);
+  font-weight: 700;
+  color: var(--ink-faint);
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Win animations */
+.scell.wave { animation: cell-wave .7s var(--ease-out); }
+@keyframes cell-wave {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-8px) scale(1.08); background: rgba(52, 211, 153, .28); }
+}
+.scell.clue-glow {
+  background: var(--grad-gold) !important;
+  color: #fff !important;
+  box-shadow: 0 0 18px 4px rgba(245, 158, 11, .55);
+  animation: clue-charge .5s ease-in-out infinite alternate;
+  z-index: 2;
+}
+@keyframes clue-charge {
+  from { transform: scale(1); }
+  to   { transform: scale(1.16) rotate(2deg); }
+}
+.scell.clue-burst { animation: clue-burst .45s var(--ease-out) forwards; z-index: 2; }
+@keyframes clue-burst {
+  30% { transform: scale(1.5); filter: brightness(2); }
+  100% { transform: scale(0); opacity: 0; }
+}
+
+/* Date banner that assembles over the board */
+.sudoku-date-banner {
+  display: flex; justify-content: center; align-items: center; gap: 10px;
+  margin-top: var(--space-4);
+  font-family: var(--font-display);
+  font-size: 40px; font-weight: 700;
+}
+.sudoku-date-banner span {
+  background: var(--grad-gold);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  animation: pop-in .6s var(--ease-spring) both;
+}
+.sudoku-date-banner span:nth-child(3) { animation-delay: .25s; }
+.sudoku-date-banner span:nth-child(5) { animation-delay: .5s; }
+.sudoku-date-banner b { color: var(--ink-faint); font-weight: 500; }
+
+/* Number pad */
+.sudoku-pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: var(--space-4);
+}
+.spad {
+  min-height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-clay);
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 600;
+  color: var(--violet);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1;
+  transition: transform var(--dur-fast) var(--ease-spring), opacity var(--dur-fast);
+}
+.spad:active { transform: scale(.9); }
+.spad small { font-size: 10px; font-weight: 800; color: var(--ink-faint); margin-top: 2px; }
+.spad.exhausted { opacity: .35; }
+.spad-erase { color: var(--pink); }
+
+/* Tools */
+.sudoku-tools {
+  display: flex; gap: 10px;
+  margin-top: var(--space-3);
+}
+.s-tool { flex: 1; min-height: 48px; font-size: 15px; }
+.s-tool.active {
+  background: var(--grad-primary);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Reveal modal */
+.sdr-nums {
+  display: flex; justify-content: center; align-items: baseline; gap: 8px;
+  font-family: var(--font-display);
+  font-size: 52px; font-weight: 700;
+}
+.sdr-nums span {
+  background: var(--grad-gold);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  animation: pop-in .55s var(--ease-spring) both;
+}
+.sdr-nums span:nth-child(3) { animation-delay: .18s; }
+.sdr-nums span:nth-child(5) { animation-delay: .36s; }
+.sdr-nums .sdr-slash { color: var(--ink-faint); animation: none; font-size: 36px; }
