@@ -57,12 +57,16 @@ class AudioManager {
     }
   }
 
-  _playElement(el, onFail) {
+  _playElement(el) {
     const attempt = () => {
-      el.play().catch(() => {
-        this._pendingPlay = attempt;
-        if (onFail) onFail();
-      });
+      el.play()
+        .then(() => {
+          this._pendingPlay = null;
+          this.stopGenerative();
+        })
+        .catch(() => {
+          this._pendingPlay = attempt;
+        });
     };
     attempt();
   }
@@ -191,13 +195,20 @@ class AudioManager {
     const playFrom = () => {
       try { el.currentTime = track.start || 0; } catch { /* ignore */ }
       if (!state.settings.music) return;
-      this._playElement(el, () => this.startGenerative());
+      this.stopGenerative();
+      this._playElement(el);
     };
 
+    el.addEventListener('playing', () => this.stopGenerative());
     if (el.readyState >= 1) playFrom();
     else {
       el.addEventListener('canplay', playFrom, { once: true });
-      el.addEventListener('error', () => this.startGenerative(), { once: true });
+      el.addEventListener('error', () => {
+        if (this.musicEl === el) {
+          this.musicEl = null;
+          this.startGenerative();
+        }
+      }, { once: true });
     }
   }
 
@@ -210,6 +221,7 @@ class AudioManager {
 
   startGenerative() {
     if (this.musicTimer) return;
+    if (this.musicEl && !this.musicEl.paused) return;
     if (this.musicEl) {
       this.musicEl.pause();
       this.musicEl = null;
